@@ -26,10 +26,6 @@ int main(int argc, char *argv[]) {
 
   std::span<char *> args(argv + 1, static_cast<std::size_t>(argc) - 1);
 
-  for (const auto &arg : args) {
-    std::println("arg: '{}'", arg);
-  }
-
   FileHandler file_handler = FileHandler();
 
   switch (toCommand(args[0])) {
