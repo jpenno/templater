@@ -7,6 +7,8 @@
   # Enable built-in C++ support (provides clang, cmake, clang-tools, and ccls)
   languages.cplusplus.enable = true;
 
+  env.APP_NAME = "templater";
+
   # Add build generators, debuggers, and common C++ libraries
   packages = with pkgs; [
     cmake
@@ -23,6 +25,15 @@
   scripts.release.exec = ''
     cmake --preset release
     cmake --build --preset release
+  '';
+
+  scripts.install.exec = ''
+    release
+    cp ./build/release/"$APP_NAME" ~/bin
+  '';
+
+  scripts.uninstall.exec = ''
+    rm ~/bin/"$APP_NAME"
   '';
 
   scripts.config.exec = ''
