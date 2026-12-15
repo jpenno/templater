@@ -40,9 +40,14 @@ int main(int argc, char *argv[]) {
     break;
   }
   case Command::copy:
-    file_handler.copyTemplate(args[1]);
+    if (args.size() >= 2) {
+      file_handler.copyTemplate(args[1]);
+    } else {
+      std::println(stderr, "no template selected");
+    }
     break;
   case Command::Unknown:
+    std::println(stderr, "unknown cmd: {}", args[0]);
     break;
   }
 
