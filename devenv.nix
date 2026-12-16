@@ -48,7 +48,7 @@
   '';
 
   scripts.run.exec = ''
-    build && ./build/debug/app
+    build && ./build/debug/$APP_NAME
   '';
 
   enterShell = ''

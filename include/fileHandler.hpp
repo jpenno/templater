@@ -4,12 +4,12 @@
 #include <vector>
 
 class FileHandler {
-public:
-  FileHandler();
+  public:
+    FileHandler(std::filesystem::path template_dir);
 
-  std::vector<std::string> getTeplateList();
-  void copyTemplate(std::string_view name);
+    std::vector<std::string> getTeplateList();
+    void copyTemplate(std::string_view name);
 
-private:
-  std::filesystem::path m_template_dir;
+  private:
+    std::filesystem::path m_template_dir;
 };

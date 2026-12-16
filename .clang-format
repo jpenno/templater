@@ -1,0 +1,37 @@
+BasedOnStyle: LLVM
+Standard: Latest
+
+# --- Line Length & Indentation ---
+ColumnLimit: 100
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+
+# --- Ranges & Binary Operators (Aligns `|` under the first operand) ---
+BreakBeforeBinaryOperators: NonAssignment
+AlignOperands: Align
+
+# --- Braces & Control Flow ---
+BreakBeforeBraces: Attach
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: Empty
+
+# --- Game Data & Struct Readability ---
+AlignConsecutiveAssignments: Consecutive
+AlignConsecutiveDeclarations: Consecutive
+AlignTrailingComments: true
+BinPackArguments: true
+BinPackParameters: true
+
+# --- Pointers, References & Templates ---
+PointerAlignment: Left          # int* ptr, const auto& val (use Right for int *ptr)
+ReferenceAlignment: Pointer
+SpaceAfterTemplateKeyword: false # template<typename T> instead of template <typename T>
+
+# --- Includes & Lambdas ---
+SortIncludes: CaseSensitive
+IncludeBlocks: Regroup
+AllowShortLambdasOnASingleLine: All
+LambdaBodyIndentation: Signature
+
