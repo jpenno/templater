@@ -30,10 +30,12 @@
   scripts.install.exec = ''
     release
     cp ./build/release/"$APP_NAME" ~/bin
+    cp ./templater.conf ~/.config/templater.conf
   '';
 
   scripts.uninstall.exec = ''
     rm ~/bin/"$APP_NAME"
+    rm ./templater.conf ~/.config/templater.conf
   '';
 
   scripts.config.exec = ''
