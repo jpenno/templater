@@ -7,7 +7,6 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
-#include <print>
 #include <ranges>
 #include <string>
 #include <string_view>
@@ -69,7 +68,18 @@ std::expected<Config, std::string> Config::load_config() {
         auto key = cfg.trim(view.substr(0, pos));
         auto val = cfg.trim(view.substr(pos + 1));
 
-        cfg.m_values.insert_or_assign(std::string(key), std::string(val));
+        if (key == "template_dir_path") {
+            fs::path template_dir_path = val;
+
+            if (val.starts_with("~/")) {
+                template_dir_path = home_path / val.substr(2);
+            }
+
+            cfg.m_values.insert_or_assign(std::string(key),
+                                          std::string(template_dir_path.string()));
+        } else {
+            cfg.m_values.insert_or_assign(std::string(key), std::string(val));
+        }
     }
 
     return cfg;
