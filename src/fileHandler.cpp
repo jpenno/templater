@@ -16,16 +16,13 @@ FileHandler::FileHandler(std::filesystem::path template_dir) {
 std::vector<std::string> FileHandler::getTeplateList() {
     std::error_code ec;
 
-    if (!fs::exists(m_template_dir, ec)
-        || !fs::is_directory(m_template_dir, ec)) {
+    if (!fs::exists(m_template_dir, ec) || !fs::is_directory(m_template_dir, ec)) {
         if (ec) {
             // Prints system-level error (e.g., "Permission denied")
-            std::println(stderr, "Error checking path: {} (Code: {})",
-                         ec.message(), ec.value());
+            std::println(stderr, "Error checking path: {} (Code: {})", ec.message(), ec.value());
         } else {
             // ec is false, meaning the check succeeded, the folder just isn't
-            std::println(stderr, "Directory does not exist: {}",
-                         m_template_dir.string());
+            std::println(stderr, "Directory does not exist: {}", m_template_dir.string());
         }
         exit(1);
     }
@@ -46,8 +43,7 @@ void FileHandler::copyTemplate(std::string_view name) {
 
     std::error_code ec;
 
-    auto options =
-        fs::copy_options::recursive | fs::copy_options::overwrite_existing;
+    auto options = fs::copy_options::recursive | fs::copy_options::overwrite_existing;
 
     fs::copy(source, dest, options, ec);
 

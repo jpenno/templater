@@ -1,7 +1,9 @@
 #include "config.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
+#include <cstddef>
 #include <cstdlib>
 #include <expected>
 #include <filesystem>
@@ -10,27 +12,44 @@
 #include <ranges>
 #include <string>
 #include <string_view>
-#include <vector>
+#include <utility>
 
 namespace fs = std::filesystem;
 
+namespace {
+fs::path get_home_dir() {
+    if (const char* home = std::getenv("HOME")) {
+        return fs::path(home);
+    }
+    return {};
+}
+
+fs::path expand_tilde(std::string_view raw_path, const fs::path& home) {
+    if (!home.empty() && raw_path.starts_with("~/")) {
+        return home / raw_path.substr(2);
+    }
+    return raw_path;
+}
+} // namespace
+
 std::expected<Config, std::string> Config::load_config() {
-    const std::vector<fs::path> config_paths = {
-        "./templater.conf", "~/.config/templater/templater.conf", "~/.config/templater.conf",
-        "~/template.conf", "~/.templater.conf"};
+    constexpr std::array<std::string_view, 5> config_paths = {
+        "./templater.conf",
+        "~/.config/templater/templater.conf",
+        "~/.config/templater.conf",
+        "~/template.conf",
+        "~/.templater.conf",
+    };
 
-    fs::path home_path = std::getenv("HOME");
-    fs::path found_path;
+    const fs::path home_path = get_home_dir();
+    fs::path       found_path;
 
-    for (const auto& path : config_paths) {
-        fs::path full_path = path;
+    for (const auto& raw_path : config_paths) {
+        fs::path full_path = expand_tilde(raw_path, home_path);
 
-        if (path.string().starts_with("~/")) {
-            full_path = home_path / path.string().substr(2);
-        }
-
-        if (fs::exists(full_path)) {
-            found_path = full_path;
+        std::error_code ec;
+        if (fs::exists(full_path, ec) && !fs::is_directory(full_path, ec)) {
+            found_path = std::move(full_path);
             break;
         }
     }
@@ -39,44 +58,42 @@ std::expected<Config, std::string> Config::load_config() {
         std::string paths_list;
 
         for (const auto& p : config_paths) {
-            paths_list += std::format("\n\t- {}", p.string());
+            paths_list += std::format("\n\t- {}", p);
         }
 
         return std::unexpected(std::format("Config file not found in: {}", paths_list));
     }
-
-    Config cfg;
 
     std::ifstream config_file(found_path);
     if (!config_file) {
         return std::unexpected(std::format("Could not open file: '{}'", found_path.string()));
     }
 
+    Config      cfg;
     std::string line;
+    std::size_t line_num = 0;
+
     while (std::getline(config_file, line)) {
-        std::string_view view = cfg.trim(line);
+        ++line_num;
+        std::string_view view = Config::trim(line);
         if (view.empty() || view.starts_with('#')) {
             continue; // Skip blank lines and comments
         }
 
         const auto pos = view.find(':');
         if (pos == std::string_view::npos) {
-            return std::unexpected(
-                std::format("Could not find ':' in config file on line '{}'", line));
+            return std::unexpected(std::format("Missing ':' on line {} ('{}')", line_num, line));
         }
 
-        auto key = cfg.trim(view.substr(0, pos));
-        auto val = cfg.trim(view.substr(pos + 1));
+        auto key = Config::trim(view.substr(0, pos));
+        auto val = Config::trim(view.substr(pos + 1));
+
+        if (key.empty()) {
+            return std::unexpected(std::format("Empty key on line {} ('{}')", line_num, line));
+        }
 
         if (key == "template_dir_path") {
-            fs::path template_dir_path = val;
-
-            if (val.starts_with("~/")) {
-                template_dir_path = home_path / val.substr(2);
-            }
-
-            cfg.m_values.insert_or_assign(std::string(key),
-                                          std::string(template_dir_path.string()));
+            cfg.m_values.insert_or_assign(std::string(key), expand_tilde(val, home_path).string());
         } else {
             cfg.m_values.insert_or_assign(std::string(key), std::string(val));
         }
@@ -85,7 +102,7 @@ std::expected<Config, std::string> Config::load_config() {
     return cfg;
 }
 
-constexpr std::string_view Config::trim(std::string_view sv) noexcept {
+std::string_view Config::trim(std::string_view sv) noexcept {
     const auto is_space = [](unsigned char c) { return std::isspace(c); };
 
     const auto first = std::ranges::find_if_not(sv, is_space);

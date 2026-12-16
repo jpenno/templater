@@ -3,25 +3,24 @@
 
 #include <cstdio>
 #include <print>
-#include <pwd.h>
 #include <span>
-#include <string>
-#include <unistd.h>
-#include <unordered_map>
+#include <string_view>
 
-enum class Command { List, copy, Unknown };
+enum class Command { List, Copy, Unknown };
 
-Command toCommand(const std::string& str) {
-    static const std::unordered_map<std::string, Command> map = {
-        {"list", Command::List},
-        {"copy", Command::copy},
-    };
+Command to_command(std::string_view str) {
+    if (str == "list") return Command::List;
+    if (str == "copy") return Command::Copy;
 
-    auto it = map.find(str);
-    return (it != map.end() ? it->second : Command::Unknown);
+    return Command::Unknown;
 }
 
 int main(int argc, char* argv[]) {
+
+    if (argc <= 1) {
+        std::println(stderr, "no args");
+        return 1;
+    }
 
     auto result = Config::load_config();
     if (!result) {
@@ -29,18 +28,12 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    auto& config = *result;
-
-    if (argc <= 1) {
-        std::println(stderr, "no args");
-        exit(1);
-    }
-
+    const auto&      config = *result;
     std::span<char*> args(argv + 1, static_cast<std::size_t>(argc) - 1);
 
-    FileHandler file_handler = FileHandler(config.getTemplateDir());
+    FileHandler file_handler = FileHandler(config.get_template_dir());
 
-    switch (toCommand(args[0])) {
+    switch (to_command(args[0])) {
     case Command::List: {
         const auto template_list = file_handler.getTeplateList();
 
@@ -51,16 +44,17 @@ int main(int argc, char* argv[]) {
 
         break;
     }
-    case Command::copy:
+    case Command::Copy:
         if (args.size() >= 2) {
             file_handler.copyTemplate(args[1]);
         } else {
             std::println(stderr, "no template selected");
+            return 1;
         }
         break;
     case Command::Unknown:
         std::println(stderr, "unknown cmd: {}", args[0]);
-        break;
+        return 1;
     }
 
     return 0;
