@@ -21,7 +21,7 @@ AllowShortFunctionsOnASingleLine: Empty
 AlignConsecutiveAssignments: Consecutive
 AlignConsecutiveDeclarations: Consecutive
 AlignTrailingComments: true
-BinPackArguments: true
+# BinPackArguments: true
 BinPackParameters: true
 
 # --- Pointers, References & Templates ---
@@ -35,3 +35,7 @@ IncludeBlocks: Regroup
 AllowShortLambdasOnASingleLine: All
 LambdaBodyIndentation: Signature
 
+
+Cpp11BracedListStyle: true
+ContinuationIndentWidth: 4
+BinPackArguments: false
