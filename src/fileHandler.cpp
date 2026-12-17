@@ -1,54 +1,89 @@
 #include "fileHandler.hpp"
 
+#include <expected>
 #include <filesystem>
 #include <format>
-#include <print>
-#include <pwd.h>
 #include <string>
-#include <unistd.h>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace fs = std::filesystem;
 
-FileHandler::FileHandler(std::filesystem::path template_dir) {
-    m_template_dir = template_dir;
-}
+FileHandler::FileHandler(fs::path template_dir) : m_template_dir(std::move(template_dir)) {}
 
-std::vector<std::string> FileHandler::getTeplateList() {
+[[nodiscard]] std::expected<std::vector<std::string>, std::string>
+FileHandler::get_template_list() {
     std::error_code ec;
 
-    if (!fs::exists(m_template_dir, ec) || !fs::is_directory(m_template_dir, ec)) {
+    if (!fs::is_directory(m_template_dir, ec)) {
         if (ec) {
-            // Prints system-level error (e.g., "Permission denied")
-            std::println(stderr, "Error checking path: {} (Code: {})", ec.message(), ec.value());
-        } else {
-            // ec is false, meaning the check succeeded, the folder just isn't
-            std::println(stderr, "Directory does not exist: {}", m_template_dir.string());
+            return std::unexpected(std::format("Checking template directory: {}", ec.message()));
         }
-        exit(1);
+
+        return std::unexpected(std::format("Not a directory: {}", m_template_dir.string()));
     }
 
     std::vector<std::string> template_list;
-    for (const auto& entry : fs::directory_iterator(m_template_dir, ec)) {
-        template_list.push_back(entry.path().filename().string());
+
+    fs::directory_iterator it(m_template_dir, ec);
+    fs::directory_iterator end;
+
+    if (ec) {
+        return std::unexpected(std::format("Error opening direcotory: {}", ec.message()));
+    }
+
+    while (it != end) {
+        template_list.push_back(it->path().filename().string());
+
+        it.increment(ec);
+
+        if (ec) {
+            return std::unexpected(std::format("Error iterating direcory: {}", ec.message()));
+        }
     }
 
     return template_list;
 }
 
-void FileHandler::copyTemplate(std::string_view name) {
-    fs::path source = m_template_dir / name;
-    std::println("Template path: '{}'", source.string());
+[[nodiscard]] std::expected<void, std::string> FileHandler::copy_template(std::string_view name) {
+    fs::path template_name(name);
 
-    std::filesystem::path dest = std::filesystem::current_path();
+    if (template_name.empty()              // reject empty name
+        || template_name.is_absolute()     // reject root paths
+        || template_name.has_parent_path() // reject subdirectories
+        || template_name == "."            // reject current dir
+        || template_name == "..") {        // reject parent dir
+        return std::unexpected("Invalid template name");
+    }
 
     std::error_code ec;
 
-    auto options = fs::copy_options::recursive | fs::copy_options::overwrite_existing;
+    const auto template_dir = fs::canonical(m_template_dir, ec);
+    if (ec) {
+        return std::unexpected(std::format("Invalid template directory: {}", ec.message()));
+    }
 
-    fs::copy(source, dest, options, ec);
+    const auto source = fs::canonical(template_dir / template_name, ec);
+    if (ec) {
+        return std::unexpected(std::format("Template not found: {}", ec.message()));
+    }
+
+    // Prevent symlink escapes.
+    if (source.parent_path() != template_dir) {
+        return std::unexpected("Template outside template directory");
+    }
+
+    fs::path dest = fs::current_path(ec);
+    if (ec) {
+        return std::unexpected(std::format("Failed to get current directory: {}", ec.message()));
+    }
+
+    fs::copy(source, dest, fs::copy_options::recursive, ec);
 
     if (ec) {
-        std::println(stderr, "Copy failed: {}", ec.message());
-        exit(1);
+        return std::unexpected(std::format("Copy failed: {}", ec.message()));
     }
+
+    return {};
 }
