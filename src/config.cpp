@@ -9,7 +9,6 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
-#include <print>
 #include <ranges>
 #include <string>
 #include <string_view>
@@ -19,14 +18,17 @@ namespace fs = std::filesystem;
 
 namespace {
 fs::path get_home_dir() {
-    if (const char* home = std::getenv("HOME")) {
+    if (const char* home = std::getenv("HOME"); home && *home != '\0') {
         return fs::path(home);
     }
     return {};
 }
 
-fs::path expand_tilde(std::string_view raw_path, const fs::path& home) {
-    if (!home.empty() && raw_path.starts_with("~/")) {
+std::expected<fs::path, std::string> expand_tilde(std::string_view raw_path, const fs::path& home) {
+    if (raw_path.starts_with("~/")) {
+        if (home.empty()) {
+            return std::unexpected("HOME enviroment variable is not set");
+        }
         return home / raw_path.substr(2);
     }
     return raw_path;
@@ -48,7 +50,12 @@ std::expected<Config, std::string> Config::load_config() {
     fs::path       found_path;
 
     for (const auto& raw_path : m_config_paths) {
-        fs::path        full_path = expand_tilde(raw_path, home_path);
+        auto full_path_result = expand_tilde(raw_path, home_path);
+        if (!full_path_result) {
+            return std::unexpected(
+                std::format("Faild to get full path: {}", full_path_result.error()));
+        }
+        const auto      full_path = full_path_result.value();
         std::error_code ec;
         const bool      is_file = fs::is_regular_file(full_path, ec);
 
@@ -105,8 +112,8 @@ std::expected<Config, std::string> Config::load_config() {
         }
 
         if (key == to_string(Option::template_dir_path)) {
-            const auto [it, inserted] = cfg.m_values.emplace(Option::template_dir_path,
-                                                             expand_tilde(val, home_path).string());
+            const auto [it, inserted] = cfg.m_values.emplace(
+                Option::template_dir_path, expand_tilde(val, home_path)->string());
             if (!inserted) {
                 return std::unexpected(
                     std::format("Duplicate option '{}' on line {}", key, line_num));

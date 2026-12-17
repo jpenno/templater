@@ -56,7 +56,7 @@ int main(int argc, char* argv[]) {
         }
 
         std::println("Templates");
-        for (const auto& t : template_list_result.value()) {
+        for (const auto& t : *template_list_result) {
             std::println("  {}", t);
         }
 

@@ -1,5 +1,6 @@
 #include "fileHandler.hpp"
 
+#include <algorithm>
 #include <expected>
 #include <filesystem>
 #include <format>
@@ -34,7 +35,13 @@ FileHandler::get_template_list() {
     }
 
     while (it != end) {
-        template_list.push_back(it->path().filename().string());
+        if (it->is_directory(ec)) {
+            template_list.push_back(it->path().filename().string());
+        }
+
+        if (ec) {
+            return std::unexpected(std::format("Error checking directory entry: {}", ec.message()));
+        }
 
         it.increment(ec);
 
@@ -43,6 +50,7 @@ FileHandler::get_template_list() {
         }
     }
 
+    std::ranges::sort(template_list);
     return template_list;
 }
 
@@ -67,6 +75,14 @@ FileHandler::get_template_list() {
     const auto source = fs::canonical(template_dir / template_name, ec);
     if (ec) {
         return std::unexpected(std::format("Template not found: {}", ec.message()));
+    }
+
+    if (!fs::is_directory(source, ec)) {
+        if (ec) {
+            return std::unexpected(std::format("Failed to chaeck template dir: {}", ec.message()));
+        }
+
+        return std::unexpected("Template is not a directory");
     }
 
     // Prevent symlink escapes.
