@@ -1,5 +1,6 @@
 #pragma once
 #include <array>
+#include <cstddef>
 #include <expected>
 #include <map>
 #include <string>
@@ -13,7 +14,6 @@ class Config {
         Count,
     };
 
-    Config() = default;
     static std::expected<Config, std::string> load_config();
 
     [[nodiscard]] std::string_view get_template_dir() const {
@@ -23,6 +23,8 @@ class Config {
     [[nodiscard]] static constexpr std::string_view to_string(Option opt) noexcept;
 
   private:
+    Config() = default;
+
     static std::string_view trim(std::string_view sv) noexcept;
 
     std::map<Option, std::string> m_values;

@@ -55,6 +55,7 @@ std::expected<Config, std::string> Config::load_config() {
             return std::unexpected(
                 std::format("Faild to get full path: {}", full_path_result.error()));
         }
+
         const auto      full_path = full_path_result.value();
         std::error_code ec;
         const bool      is_file = fs::is_regular_file(full_path, ec);

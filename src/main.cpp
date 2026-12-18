@@ -51,7 +51,7 @@ int main(int argc, char* argv[]) {
 
         const auto template_list_result = file_handler.get_template_list();
         if (!template_list_result) {
-            std::println("Error: {}", template_list_result.error());
+            std::println(stderr, "Error: {}", template_list_result.error());
             return 1;
         }
 

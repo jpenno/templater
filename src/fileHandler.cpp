@@ -4,6 +4,7 @@
 #include <expected>
 #include <filesystem>
 #include <format>
+#include <print>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -35,8 +36,10 @@ FileHandler::get_template_list() {
     }
 
     while (it != end) {
-        if (it->is_directory(ec)) {
-            template_list.push_back(it->path().filename().string());
+        const auto filename = it->path().filename();
+
+        if (!filename.string().starts_with(".") && it->is_directory(ec)) {
+            template_list.push_back(filename.string());
         }
 
         if (ec) {
